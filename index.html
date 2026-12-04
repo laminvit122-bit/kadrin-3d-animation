@@ -4,37 +4,57 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#10111a">
+  <meta name="theme-color" content="#0c0d14">
+
   <title>Kadrin 3D Animation</title>
+
   <link rel="stylesheet" href="style.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 </head>
+
 <body>
+
   <div id="app">
+
     <header class="topbar">
       <div class="logo">K<span>3D</span></div>
+
       <div class="project-name">Untitled Project</div>
+
       <button id="saveButton">Save</button>
     </header>
 
     <main class="workspace">
+
       <section class="viewport" id="viewport">
+
         <div class="welcome">
           <div class="welcome-icon">◇</div>
+
           <h1>Kadrin 3D</h1>
+
           <p>Your 3D animation workspace</p>
-          <button id="createButton">Create Project</button>
+
+          <button id="createButton">
+            Create Project
+          </button>
         </div>
+
       </section>
+
     </main>
 
     <nav class="bottom-bar">
-      <button>Models</button>
-      <button>Animate</button>
-      <button>Timeline</button>
-      <button>Settings</button>
+      <button id="modelsButton">Models</button>
+      <button id="animateButton">Animate</button>
+      <button id="timelineButton">Timeline</button>
+      <button id="settingsButton">Settings</button>
     </nav>
+
   </div>
 
   <script src="app.js"></script>
+
 </body>
 </html>
