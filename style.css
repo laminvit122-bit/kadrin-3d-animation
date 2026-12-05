@@ -14,7 +14,6 @@ body {
   color: #f2f2fa;
   font-family: Arial, sans-serif;
   overflow: hidden;
-  touch-action: manipulation;
 }
 
 button {
@@ -106,8 +105,7 @@ button {
   gap: 13px;
   padding: 20px;
   text-align: center;
-  background:
-    radial-gradient(ellipse at center, #242044 0%, #11121d 65%);
+  background: radial-gradient(ellipse at center, #242044 0%, #11121d 65%);
 }
 
 .start-logo {
@@ -259,6 +257,137 @@ button {
   transform: scale(0.97);
 }
 
+.editor-panel {
+  flex-shrink: 0;
+  max-height: 45dvh;
+  overflow-y: auto;
+  padding: 12px;
+  background: #171725;
+  border-top: 1px solid #49396e;
+  border-radius: 13px 13px 0 0;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 11px;
+  font-size: 13px;
+}
+
+.panel-heading button {
+  background: #29283a;
+  border-radius: 7px;
+  padding: 6px 10px;
+}
+
+.tool-row {
+  display: flex;
+  gap: 7px;
+  margin-bottom: 11px;
+}
+
+.tool-button {
+  flex: 1;
+  padding: 10px 5px;
+  border-radius: 8px;
+  background: #29283a;
+  color: #c2bfd4;
+  font-size: 11px;
+}
+
+.tool-button.active {
+  background: #7654dc;
+  color: white;
+}
+
+.shape-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.shape-grid button {
+  min-height: 65px;
+  border-radius: 10px;
+  background: #222132;
+  border: 1px solid #39354f;
+  color: #e8e4fa;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 11px;
+}
+
+.shape-grid button span {
+  color: #b795ff;
+  font-size: 22px;
+}
+
+.object-actions {
+  display: flex;
+  gap: 7px;
+  margin-top: 11px;
+}
+
+.object-actions button {
+  flex: 1;
+  padding: 10px 5px;
+  border-radius: 8px;
+  background: #29283a;
+  color: #d6d1e9;
+  font-size: 10px;
+}
+
+.object-actions button:active,
+.shape-grid button:active {
+  background: #514078;
+}
+
+.panel-tip {
+  color: #9e9ab3;
+  font-size: 10px;
+  margin-top: 10px;
+}
+
+.object-list {
+  margin-top: 12px;
+  padding: 10px;
+  background: #11111b;
+  border-radius: 9px;
+}
+
+.list-heading {
+  font-size: 11px;
+  color: #b99cff;
+  margin-bottom: 7px;
+}
+
+.object-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 9px;
+  margin-top: 5px;
+  border-radius: 7px;
+  background: #252438;
+  color: #ddd9ed;
+  text-align: left;
+  font-size: 11px;
+}
+
+.object-item.selected {
+  border: 1px solid #9a78ff;
+  background: #393052;
+}
+
 .modal {
   position: fixed;
   z-index: 30;
@@ -268,10 +397,6 @@ button {
   justify-content: center;
   padding: 22px;
   background: #05050bd9;
-}
-
-.hidden {
-  display: none !important;
 }
 
 .modal-card {
@@ -317,20 +442,12 @@ button {
   color: #aaa7bb;
 }
 
-@media (max-height: 500px) {
-  .topbar {
-    height: 43px;
+@media (max-height: 650px) {
+  .editor-panel {
+    max-height: 40dvh;
   }
 
-  .bottom-bar {
-    height: 48px;
-  }
-
-  .start-screen {
-    gap: 7px;
-  }
-
-  .start-button {
-    min-height: 60px;
+  .shape-grid button {
+    min-height: 52px;
   }
 }
