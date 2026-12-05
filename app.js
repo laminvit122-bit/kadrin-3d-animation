@@ -29,6 +29,8 @@ let pointerStart = null;
 let pointerMoved = false;
 let draggingTransform = false;
 let animationFrameStarted = false;
+let selectionOutline = null;
+let toolbar = null;
 
 const pressedMoves = new Set();
 const raycaster = new THREE.Raycaster();
@@ -166,7 +168,6 @@ function initializeScene() {
     );
 
     camera.position.set(0, 12, 24);
-    camera.lookAt(0, 0, 0);
 
     renderer = new THREE.WebGLRenderer({
       antialias: false,
@@ -189,20 +190,14 @@ function initializeScene() {
 
     viewport.insertBefore(renderer.domElement, viewport.firstChild);
 
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x55556b, 2);
-    scene.add(hemi);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x55556b, 2));
 
     const light = new THREE.DirectionalLight(0xffffff, 1.5);
     light.position.set(20, 40, 20);
     scene.add(light);
 
     const grid = new THREE.GridHelper(1000, 200, 0x9870ff, 0x49415f);
-    grid.position.y = 0;
     scene.add(grid);
-
-    const axes = new THREE.AxesHelper(8);
-    axes.position.y = 0.02;
-    scene.add(axes);
 
     modelRoot = new THREE.Group();
     modelRoot.name = "Kadrin Model";
@@ -211,7 +206,6 @@ function initializeScene() {
     transformControls = new TransformControls(camera, renderer.domElement);
     transformControls.setMode("translate");
 
-    // Поддержка разных вариантов API TransformControls.
     if (typeof transformControls.getHelper === "function") {
       scene.add(transformControls.getHelper());
     } else {
@@ -220,10 +214,14 @@ function initializeScene() {
 
     transformControls.addEventListener("dragging-changed", event => {
       draggingTransform = event.value;
+      if (draggingTransform) pointerStart = null;
     });
+
+    transformControls.addEventListener("change", updateSelectionOutline);
 
     clock = new THREE.Clock();
 
+    createSelectionToolbar();
     setupCamera();
     updateCamera();
 
@@ -237,6 +235,166 @@ function initializeScene() {
     alert("Ошибка 3D-движка: " + error.message);
   }
 }
+
+/* Нижняя панель управления объектом */
+
+function createSelectionToolbar() {
+  if (toolbar) return;
+
+  const style = document.createElement("style");
+  style.textContent = `
+    #kadrinSelectionToolbar {
+      display:none;
+      flex-shrink:0;
+      padding:9px 10px;
+      background:#191824;
+      border-top:1px solid #554078;
+      gap:7px;
+      align-items:center;
+      justify-content:space-between;
+      z-index:5;
+    }
+    #kadrinSelectionToolbar button {
+      flex:1;
+      min-width:0;
+      padding:11px 5px;
+      border-radius:9px;
+      background:#302c40;
+      color:#ded8ee;
+      font-size:11px;
+    }
+    #kadrinSelectionToolbar button.active {
+      background:#7952d5;
+      color:white;
+    }
+    #kadrinColorInput {
+      width:38px;
+      height:36px;
+      padding:2px;
+      border:1px solid #69518e;
+      border-radius:8px;
+      background:#292438;
+    }
+    #kadrinSelectionToolbar .color-label {
+      color:#aaa2bd;
+      font-size:9px;
+      text-align:center;
+    }
+  `;
+  document.head.appendChild(style);
+
+  toolbar = document.createElement("div");
+  toolbar.id = "kadrinSelectionToolbar";
+
+  toolbar.innerHTML = `
+    <button data-mode="translate" class="active">↔ Позиция</button>
+    <button data-mode="rotate">⟳ Вращение</button>
+    <button data-mode="scale">□ Масштаб</button>
+    <label class="color-label">
+      Цвет
+      <input id="kadrinColorInput" type="color" value="#9da3ad">
+    </label>
+  `;
+
+  $("editorScreen").insertBefore(toolbar, $("editorPanel"));
+
+  toolbar.querySelectorAll("[data-mode]").forEach(button => {
+    button.addEventListener("click", () => {
+      if (!selectedObject) return;
+
+      const mode = button.dataset.mode;
+      transformControls.setMode(mode);
+
+      toolbar.querySelectorAll("[data-mode]").forEach(item => {
+        item.classList.toggle("active", item === button);
+      });
+    });
+  });
+
+  $("kadrinColorInput").addEventListener("input", event => {
+    if (!selectedObject) return;
+
+    const color = event.target.value;
+
+    selectedObject.traverse(child => {
+      if (!child.isMesh || !child.material) return;
+
+      const materials = Array.isArray(child.material)
+        ? child.material
+        : [child.material];
+
+      materials.forEach(item => {
+        if (item.color) item.color.set(color);
+      });
+    });
+  });
+}
+
+/* Фиолетовая обводка выделенного объекта */
+
+function clearSelectionOutline() {
+  if (!selectionOutline) return;
+
+  scene.remove(selectionOutline);
+
+  selectionOutline.traverse(child => {
+    child.geometry?.dispose();
+    child.material?.dispose();
+  });
+
+  selectionOutline = null;
+}
+
+function buildSelectionOutline(object) {
+  clearSelectionOutline();
+
+  if (!object) return;
+
+  selectionOutline = new THREE.Group();
+  selectionOutline.name = "Kadrin Selection Outline";
+
+  object.updateWorldMatrix(true, true);
+
+  object.traverse(child => {
+    if (!child.isMesh || !child.geometry) return;
+
+    const edges = new THREE.EdgesGeometry(child.geometry, 20);
+    const line = new THREE.LineSegments(
+      edges,
+      new THREE.LineBasicMaterial({
+        color: 0xb58aff,
+        depthTest: false,
+        transparent: true,
+        opacity: 1
+      })
+    );
+
+    line.matrixAutoUpdate = false;
+    line.matrix.copy(child.matrixWorld);
+    line.renderOrder = 999;
+    selectionOutline.add(line);
+  });
+
+  scene.add(selectionOutline);
+  updateSelectionOutline();
+}
+
+function updateSelectionOutline() {
+  if (!selectionOutline || !selectedObject) return;
+
+  selectedObject.updateWorldMatrix(true, true);
+
+  let index = 0;
+
+  selectedObject.traverse(child => {
+    if (!child.isMesh || !child.geometry) return;
+
+    const line = selectionOutline.children[index++];
+    if (line) line.matrix.copy(child.matrixWorld);
+  });
+}
+
+/* Камера */
 
 function setupCamera() {
   const canvas = renderer.domElement;
@@ -261,7 +419,9 @@ function setupCamera() {
       pointerMoved = true;
     }
 
-    yaw -= dx * 0.005;
+    // Камера поворачивается в ту же сторону, куда движется палец.
+    yaw += dx * 0.005;
+
     pitch = THREE.MathUtils.clamp(
       pitch - dy * 0.005,
       -1.45,
@@ -270,6 +430,7 @@ function setupCamera() {
 
     pointerStart.x = event.clientX;
     pointerStart.y = event.clientY;
+
     updateCamera();
   });
 
@@ -350,7 +511,9 @@ function updateMovement(delta) {
   }
 }
 
-function material(color) {
+/* Объекты */
+
+function material(color = "#9da3ad") {
   return new THREE.MeshStandardMaterial({
     color,
     roughness: 0.65
@@ -392,18 +555,22 @@ function addPrimitive(type) {
       return;
   }
 
-  const colors = [
-    "#9875ff", "#4f8cff", "#45c6ad",
-    "#e58bff", "#ffad66"
-  ];
+  const isCube = type === "box";
 
-  const object = new THREE.Mesh(
-    geometry,
-    material(colors[modelRoot.children.length % colors.length])
-  );
+  const cubeCount = modelRoot.children.filter(
+    child => child.userData.kadrinPrimitiveType === "box"
+  ).length;
 
+  const object = new THREE.Mesh(geometry, material("#9da3ad"));
+
+  object.userData.kadrinPrimitiveType = type;
   object.name = name + " " + (modelRoot.children.length + 1);
-  object.position.set(0, 0.8, 0);
+
+  if (isCube) {
+    object.position.set(0, 0.5 + cubeCount * 1.05, 0);
+  } else {
+    object.position.set(0, 0.8, 0);
+  }
 
   modelRoot.add(object);
   selectObject(object);
@@ -442,8 +609,12 @@ function selectObject(object) {
   if (transformControls) {
     if (object) {
       transformControls.attach(object);
+      toolbar.style.display = "flex";
+      buildSelectionOutline(object);
     } else {
       transformControls.detach();
+      toolbar.style.display = "none";
+      clearSelectionOutline();
     }
   }
 
@@ -489,18 +660,24 @@ function duplicateSelected() {
 
   modelRoot.add(clone);
   selectObject(clone);
+  refreshObjectList();
 }
 
 function deleteSelected() {
   if (!selectedObject) return alert("Выбери объект.");
 
   transformControls?.detach();
+  clearSelectionOutline();
+
   modelRoot.remove(selectedObject);
   disposeObject(selectedObject);
   selectedObject = null;
 
+  toolbar.style.display = "none";
   refreshObjectList();
 }
+
+/* Тестовая карта */
 
 function createSampleMap() {
   if (!scene) return;
@@ -617,6 +794,8 @@ function importFile(file, isMap = false) {
   reader.readAsArrayBuffer(file);
 }
 
+/* Экспорт */
+
 function exportModel() {
   if (!modelRoot || !modelRoot.children.length) {
     return alert("Нет объектов для экспорта.");
@@ -645,6 +824,8 @@ function exportModel() {
     { binary: true }
   );
 }
+
+/* Анимация */
 
 function togglePlayback() {
   if (activeProject?.type !== "animation") return;
@@ -692,6 +873,7 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.05);
 
   updateMovement(delta);
+  updateSelectionOutline();
 
   if (mixer && animationPlaying) {
     mixer.update(delta);
@@ -700,7 +882,8 @@ function animate() {
   renderer.render(scene, camera);
 }
 
-// Главная страница
+/* Кнопки интерфейса */
+
 $("newProjectButton").addEventListener("click", openProjectModal);
 $("closeProjectModal").addEventListener("click", closeProjectModal);
 
@@ -714,7 +897,6 @@ $("createAnimationButton").addEventListener("click", () => {
 
 $("backHomeButton").addEventListener("click", returnHome);
 
-// Редактор
 $("addButton").addEventListener("click", () => {
   if (activeProject?.type !== "modeling") return;
   $("editorPanel").classList.remove("hidden");
@@ -746,7 +928,6 @@ $("objectsButton").addEventListener("click", () => {
 
 $("exportButton").addEventListener("click", exportModel);
 
-// Импорт модели
 $("importButton").addEventListener("click", () => {
   $("modelInput").click();
 });
@@ -757,7 +938,6 @@ $("modelInput").addEventListener("change", event => {
   event.target.value = "";
 });
 
-// Карта
 $("mapButton").addEventListener("click", () => {
   $("mapModal").classList.remove("hidden");
 });
@@ -778,7 +958,6 @@ $("mapInput").addEventListener("change", event => {
   event.target.value = "";
 });
 
-// Проигрывание
 $("playButton").addEventListener("click", togglePlayback);
 
 window.addEventListener("resize", resizeRenderer);
