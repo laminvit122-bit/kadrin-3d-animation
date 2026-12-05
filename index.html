@@ -21,11 +21,13 @@
   <div id="app">
 
     <header class="topbar">
-      <div class="brand">KADRIN<span>3D</span></div>
+      <div class="brand">
+        <span class="brand-main">KADRIN</span>
+        <span class="brand-mark">3D</span>
+      </div>
       <div class="header-version">3D ANIMATION</div>
     </header>
 
-    <!-- Главная -->
     <main id="homeScreen" class="home-screen">
       <section class="welcome">
         <div class="welcome-icon">K</div>
@@ -54,19 +56,23 @@
       </section>
     </main>
 
-    <!-- Выбор типа проекта -->
     <div id="projectModal" class="modal hidden">
-      <div class="modal-card">
+      <div class="modal-card project-modal-card">
         <button id="closeProjectModal" class="modal-close">✕</button>
+
         <div class="modal-tag">NEW PROJECT</div>
         <h2>Новый проект</h2>
         <p>Что ты хочешь создать?</p>
 
-        <input id="projectNameInput" placeholder="Название проекта" maxlength="35">
+        <input
+          id="projectNameInput"
+          placeholder="Название проекта"
+          maxlength="35"
+        >
 
         <button id="createModelingButton" class="mode-card">
           <span class="mode-icon">◇</span>
-          <span>
+          <span class="mode-description">
             <strong>Моделирование</strong>
             <small>Создавай собственные 3D-модели</small>
           </span>
@@ -75,7 +81,7 @@
 
         <button id="createAnimationButton" class="mode-card animation-card">
           <span class="mode-icon">▶</span>
-          <span>
+          <span class="mode-description">
             <strong>Анимация</strong>
             <small>Создавай сцены и анимации</small>
           </span>
@@ -84,14 +90,15 @@
       </div>
     </div>
 
-    <!-- Редактор -->
     <main id="editorScreen" class="editor-screen hidden">
       <header class="editor-topbar">
         <button id="backHomeButton" class="back-button">‹</button>
-        <div>
+
+        <div class="editor-title">
           <strong id="editorProjectName">Новый проект</strong>
           <small id="editorModeName">MODELING</small>
         </div>
+
         <button id="exportButton" class="export-button">Export</button>
       </header>
 
@@ -100,18 +107,22 @@
 
         <div class="camera-controls" id="cameraControls">
           <button data-move="forward">▲</button>
+
           <div>
             <button data-move="left">◀</button>
             <button data-move="backward">▼</button>
             <button data-move="right">▶</button>
           </div>
+
           <div class="vertical-controls">
             <button data-move="up">+</button>
             <button data-move="down">−</button>
           </div>
         </div>
 
-        <div class="camera-hint">Проведи пальцем для обзора</div>
+        <div class="camera-hint">
+          Проведи пальцем для обзора
+        </div>
       </section>
 
       <section id="editorPanel" class="editor-panel hidden">
@@ -154,14 +165,20 @@
       </nav>
     </main>
 
-    <!-- Выбор карты -->
     <div id="mapModal" class="modal hidden">
       <div class="modal-card">
         <button id="closeMapModal" class="modal-close">✕</button>
+        <div class="modal-tag">SCENE SETUP</div>
         <h2>Выбери карту</h2>
         <p>Для анимационного проекта нужна сцена.</p>
-        <button id="sampleMapButton" class="new-project-button">Создать тестовое поле</button>
-        <button id="importMapButton" class="secondary-button">Импортировать GLB</button>
+
+        <button id="sampleMapButton" class="new-project-button">
+          Создать тестовое поле
+        </button>
+
+        <button id="importMapButton" class="secondary-button">
+          Импортировать GLB
+        </button>
       </div>
     </div>
 
