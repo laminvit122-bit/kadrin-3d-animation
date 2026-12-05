@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download project
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -32,16 +32,10 @@ jobs:
         with:
           packages: 'platform-tools'
 
-      - name: Prepare web application
-        run: |
-          mkdir -p www
-          cp index.html www/index.html
-          cp style.css www/style.css
-          cp app.js www/app.js
-
-      - name: Install Capacitor
+      - name: Install dependencies
         run: |
           npm init -y
+          npm install three@0.160.0 vite@5
           npm install @capacitor/core@7 @capacitor/android@7
           npm install --save-dev @capacitor/cli@7
 
@@ -54,6 +48,10 @@ jobs:
             "webDir": "www"
           }
           EOF
+
+      - name: Build web application
+        run: |
+          npx vite build --outDir www
 
       - name: Generate Android project
         run: npx cap add android
