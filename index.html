@@ -8,19 +8,16 @@
   <title>Kadrin 3D Animation</title>
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
   <div id="app">
-
     <header class="topbar">
       <div class="logo">K<span>3D</span></div>
       <div class="project-name" id="projectName">Untitled Project</div>
-      <button id="saveButton" class="top-button">Save</button>
+      <button id="saveButton" class="top-button">Export</button>
     </header>
 
     <main class="workspace">
       <section class="viewport" id="viewport">
-
         <div class="start-screen" id="startScreen">
           <div class="start-logo">K<span>3D</span></div>
           <h1>Kadrin 3D Animation</h1>
@@ -29,13 +26,13 @@
           <button id="modelingStart" class="start-button">
             <span>◇</span>
             <strong>Начать моделирование</strong>
-            <small>Создание объектов на 3D-сетке</small>
+            <small>Создание собственных 3D-моделей</small>
           </button>
 
           <button id="animationStart" class="start-button animation-start">
             <span>▶</span>
             <strong>Начать анимацию</strong>
-            <small>Анимация персонажей на карте</small>
+            <small>Анимация объектов на карте</small>
           </button>
         </div>
 
@@ -57,17 +54,51 @@
         </div>
 
         <div class="camera-hint" id="cameraHint">
-          Перетаскивай пальцем для обзора
+          Один палец — обзор · Два — приближение
         </div>
-
       </section>
     </main>
 
-    <nav class="bottom-bar" id="bottomBar">
-      <button id="modelsButton">Models</button>
+    <section class="editor-panel hidden" id="editorPanel">
+      <div class="panel-heading">
+        <strong>Инструменты моделирования</strong>
+        <button id="closeEditorButton">✕</button>
+      </div>
+
+      <div class="tool-row">
+        <button class="tool-button active" data-transform="translate">Move</button>
+        <button class="tool-button" data-transform="rotate">Rotate</button>
+        <button class="tool-button" data-transform="scale">Scale</button>
+      </div>
+
+      <div class="shape-grid">
+        <button data-shape="box"><span>□</span>Куб</button>
+        <button data-shape="sphere"><span>●</span>Сфера</button>
+        <button data-shape="cylinder"><span>▯</span>Цилиндр</button>
+        <button data-shape="cone"><span>△</span>Конус</button>
+        <button data-shape="plane"><span>▱</span>Плоскость</button>
+        <button data-shape="torus"><span>◉</span>Тор</button>
+      </div>
+
+      <div class="object-actions">
+        <button id="duplicateButton">Дублировать</button>
+        <button id="deleteButton">Удалить</button>
+        <button id="objectsButton">Объекты</button>
+      </div>
+
+      <div class="object-list hidden" id="objectList">
+        <div class="list-heading">Объекты сцены</div>
+        <div id="objectItems"></div>
+      </div>
+
+      <p class="panel-tip" id="selectionTip">Выбери фигуру или добавь новую.</p>
+    </section>
+
+    <nav class="bottom-bar">
+      <button id="addButton">＋ Add</button>
+      <button id="modelsButton">Import</button>
       <button id="mapButton">Map</button>
       <button id="animateButton">Play</button>
-      <button id="timelineButton">Timeline</button>
       <button id="homeButton">Home</button>
     </nav>
 
@@ -75,35 +106,14 @@
       <div class="modal-card">
         <h2>Для анимации нужна карта</h2>
         <p>Выбери карту для своей анимационной сцены.</p>
-
-        <button id="sampleMapButton" class="modal-primary">
-          Создать тестовое поле
-        </button>
-
-        <button id="importMapButton" class="modal-secondary">
-          Импортировать карту (.GLB)
-        </button>
-
-        <button id="cancelMapButton" class="modal-cancel">
-          Отмена
-        </button>
+        <button id="sampleMapButton" class="modal-primary">Создать тестовое поле</button>
+        <button id="importMapButton" class="modal-secondary">Импортировать карту (.GLB)</button>
+        <button id="cancelMapButton" class="modal-cancel">Отмена</button>
       </div>
     </div>
 
-    <input
-      type="file"
-      id="modelInput"
-      accept=".glb,.gltf"
-      hidden
-    >
-
-    <input
-      type="file"
-      id="mapInput"
-      accept=".glb,.gltf"
-      hidden
-    >
-
+    <input type="file" id="modelInput" accept=".glb,.gltf" hidden>
+    <input type="file" id="mapInput" accept=".glb,.gltf" hidden>
   </div>
 
   <script type="module" src="app.js"></script>
