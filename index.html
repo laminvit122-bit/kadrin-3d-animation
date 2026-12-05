@@ -1,9 +1,9 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#0c0d14">
   <title>Kadrin 3D Animation</title>
   <link rel="stylesheet" href="style.css">
@@ -15,37 +15,96 @@
     <header class="topbar">
       <div class="logo">K<span>3D</span></div>
       <div class="project-name" id="projectName">Untitled Project</div>
-      <button id="saveButton">Save</button>
+      <button id="saveButton" class="top-button">Save</button>
     </header>
 
     <main class="workspace">
       <section class="viewport" id="viewport">
 
-        <div class="welcome" id="welcome">
-          <div class="welcome-icon">◇</div>
-          <h1>Kadrin 3D</h1>
-          <p>Your 3D animation workspace</p>
-          <button id="createButton">Create Project</button>
+        <div class="start-screen" id="startScreen">
+          <div class="start-logo">K<span>3D</span></div>
+          <h1>Kadrin 3D Animation</h1>
+          <p>Choose your workspace</p>
+
+          <button id="modelingStart" class="start-button">
+            <span>◇</span>
+            <strong>Начать моделирование</strong>
+            <small>Создание объектов на 3D-сетке</small>
+          </button>
+
+          <button id="animationStart" class="start-button animation-start">
+            <span>▶</span>
+            <strong>Начать анимацию</strong>
+            <small>Анимация персонажей на карте</small>
+          </button>
+        </div>
+
+        <div class="scene-label" id="sceneLabel">MODELING</div>
+
+        <div class="camera-controls" id="cameraControls">
+          <div class="move-pad">
+            <button data-move="forward">▲</button>
+            <div class="move-middle">
+              <button data-move="left">◀</button>
+              <button data-move="backward">▼</button>
+              <button data-move="right">▶</button>
+            </div>
+          </div>
+          <div class="vertical-pad">
+            <button data-move="up">+</button>
+            <button data-move="down">−</button>
+          </div>
+        </div>
+
+        <div class="camera-hint" id="cameraHint">
+          Перетаскивай пальцем для обзора
         </div>
 
       </section>
     </main>
 
-    <nav class="bottom-bar">
+    <nav class="bottom-bar" id="bottomBar">
       <button id="modelsButton">Models</button>
-      <button id="animateButton">Animate</button>
+      <button id="mapButton">Map</button>
+      <button id="animateButton">Play</button>
       <button id="timelineButton">Timeline</button>
-      <button id="settingsButton">Settings</button>
+      <button id="homeButton">Home</button>
     </nav>
 
-  </div>
+    <div class="modal hidden" id="mapModal">
+      <div class="modal-card">
+        <h2>Для анимации нужна карта</h2>
+        <p>Выбери карту для своей анимационной сцены.</p>
 
-  <input
-    type="file"
-    id="modelInput"
-    accept=".glb,.gltf"
-    hidden
-  >
+        <button id="sampleMapButton" class="modal-primary">
+          Создать тестовое поле
+        </button>
+
+        <button id="importMapButton" class="modal-secondary">
+          Импортировать карту (.GLB)
+        </button>
+
+        <button id="cancelMapButton" class="modal-cancel">
+          Отмена
+        </button>
+      </div>
+    </div>
+
+    <input
+      type="file"
+      id="modelInput"
+      accept=".glb,.gltf"
+      hidden
+    >
+
+    <input
+      type="file"
+      id="mapInput"
+      accept=".glb,.gltf"
+      hidden
+    >
+
+  </div>
 
   <script type="module" src="app.js"></script>
 </body>
