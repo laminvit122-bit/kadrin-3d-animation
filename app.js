@@ -1,8 +1,8 @@
 
-import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
-import { TransformControls } from "three/addons/controls/TransformControls.js";
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
+import { GLTFExporter } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/exporters/GLTFExporter.js";
+import { TransformControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/TransformControls.js";
 
 const $ = id => document.getElementById(id);
 
@@ -15,25 +15,19 @@ const cameraControls = $("cameraControls");
 const cameraHint = $("cameraHint");
 const mapModal = $("mapModal");
 
-let scene;
-let camera;
-let renderer;
-let clock;
-let mixer;
-let transformControls;
-
-let modelRoot;
-let mapObject = null;
+let scene, camera, renderer, clock;
+let modelRoot, mapObject = null;
 let selectedObject = null;
-let currentModel = null;
-
-let currentMode = "modeling";
-let animationPlaying = false;
+let mixer = null;
 let animationActions = [];
-
+let animationPlaying = false;
+let transformControls = null;
+let currentMode = "modeling";
 let yaw = 0;
 let pitch = -0.18;
-const moveSpeed = 9;
+let pointerStart = null;
+let pointerMoved = false;
+let isTransformDragging = false;
 
 const pressedMoves = new Set();
 const raycaster = new THREE.Raycaster();
@@ -41,88 +35,132 @@ const pointer = new THREE.Vector2();
 const loader = new GLTFLoader();
 const exporter = new GLTFExporter();
 
-let pointerStart = null;
-let isTransformDragging = false;
+function showError(message) {
+  let box = $("kadrinError");
+
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "kadrinError";
+    box.style.cssText = `
+      position:absolute;z-index:100;left:12px;right:12px;top:55px;
+      padding:14px;background:#401c2b;color:#fff;
+      border:1px solid #ff557c;border-radius:10px;
+      font-size:12px;line-height:1.5;white-space:pre-wrap;
+    `;
+    viewport.appendChild(box);
+  }
+
+  box.textContent = message;
+}
 
 function initializeScene() {
   if (renderer) return;
 
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color("#11121d");
+  try {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x11121d);
 
-  camera = new THREE.PerspectiveCamera(
-    65,
-    viewport.clientWidth / viewport.clientHeight,
-    0.1,
-    3000
-  );
+    camera = new THREE.PerspectiveCamera(
+      65,
+      Math.max(1, viewport.clientWidth) /
+      Math.max(1, viewport.clientHeight),
+      0.1,
+      3000
+    );
 
-  camera.position.set(0, 5, 15);
+    camera.position.set(0, 7, 18);
 
-  renderer = new THREE.WebGLRenderer({
-    antialias: false,
-    powerPreference: "low-power"
-  });
+    renderer = new THREE.WebGLRenderer({
+      antialias: false,
+      alpha: false,
+      powerPreference: "low-power"
+    });
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-  renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-  viewport.insertBefore(renderer.domElement, sceneLabel);
+    viewport.insertBefore(renderer.domElement, viewport.firstChild);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x55556b, 1.8));
+    // Освещение
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x55556b, 2));
 
-  const light = new THREE.DirectionalLight(0xffffff, 1.8);
-  light.position.set(30, 60, 20);
-  scene.add(light);
+    const light = new THREE.DirectionalLight(0xffffff, 2);
+    light.position.set(20, 40, 20);
+    scene.add(light);
 
-  const grid = new THREE.GridHelper(
-    1000,
-    200,
-    0x7955d9,
-    0x29263e
-  );
+    // Большая сетка
+    const grid = new THREE.GridHelper(
+      1000,
+      200,
+      0x8955ff,
+      0x38304f
+    );
 
-  scene.add(grid);
+    grid.position.y = 0;
+    scene.add(grid);
 
-  const axes = new THREE.AxesHelper(5);
-  axes.position.y = 0.02;
-  scene.add(axes);
+    const axes = new THREE.AxesHelper(8);
+    axes.position.y = 0.025;
+    scene.add(axes);
 
-  modelRoot = new THREE.Group();
-  modelRoot.name = "Kadrin Model";
-  scene.add(modelRoot);
+    // Центральная точка-ориентир
+    const center = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial({
+        color: 0x9875ff,
+        roughness: 0.5
+      })
+    );
 
-  clock = new THREE.Clock();
+    center.name = "Cube 1";
+    center.position.set(0, 0.5, 0);
 
-  transformControls = new TransformControls(camera, renderer.domElement);
-  transformControls.setMode("translate");
-  transformControls.setSize(0.8);
+    modelRoot = new THREE.Group();
+    modelRoot.name = "Kadrin Model";
+    modelRoot.add(center);
+    scene.add(modelRoot);
 
-  scene.add(transformControls.getHelper());
+    // Управление объектами
+    transformControls = new TransformControls(camera, renderer.domElement);
+    transformControls.setMode("translate");
+    transformControls.setSize(0.8);
+    scene.add(transformControls.getHelper());
 
-  transformControls.addEventListener("dragging-changed", event => {
-    isTransformDragging = event.value;
-  });
+    transformControls.addEventListener("dragging-changed", event => {
+      isTransformDragging = event.value;
+    });
 
-  setupCamera();
-  animate();
+    clock = new THREE.Clock();
+
+    setupCamera();
+    selectObject(center);
+    animate();
+
+    console.log("Kadrin 3D scene initialized");
+  } catch (error) {
+    console.error(error);
+    showError("Ошибка запуска 3D-сцены:\n" + error.message);
+  }
 }
 
 function startWorkspace(mode) {
-  currentMode = mode;
   startScreen.classList.add("hidden");
-
   initializeScene();
 
-  sceneLabel.textContent = mode === "modeling"
-    ? "MODELING"
-    : "ANIMATION";
+  if (!renderer) return;
+
+  currentMode = mode;
+
+  sceneLabel.textContent =
+    mode === "modeling" ? "MODELING" : "ANIMATION";
 
   sceneLabel.style.display = "block";
   cameraControls.style.display = "flex";
   cameraHint.style.display = "block";
 
   updateCamera();
+  resizeRenderer();
 }
 
 function enterModeling() {
@@ -132,6 +170,7 @@ function enterModeling() {
 
 function enterAnimation() {
   if (!mapObject) {
+    initializeScene();
     mapModal.classList.remove("hidden");
     return;
   }
@@ -166,10 +205,15 @@ function setupCamera() {
     pointerStart = {
       x: event.clientX,
       y: event.clientY,
-      time: Date.now()
+      startX: event.clientX,
+      startY: event.clientY
     };
 
-    canvas.setPointerCapture(event.pointerId);
+    pointerMoved = false;
+
+    try {
+      canvas.setPointerCapture(event.pointerId);
+    } catch (_) {}
   });
 
   canvas.addEventListener("pointermove", event => {
@@ -178,7 +222,9 @@ function setupCamera() {
     const dx = event.clientX - pointerStart.x;
     const dy = event.clientY - pointerStart.y;
 
-    if (Math.abs(dx) + Math.abs(dy) < 2) return;
+    if (Math.abs(dx) + Math.abs(dy) > 2) {
+      pointerMoved = true;
+    }
 
     yaw -= dx * 0.005;
     pitch = THREE.MathUtils.clamp(
@@ -196,16 +242,7 @@ function setupCamera() {
   canvas.addEventListener("pointerup", event => {
     if (!pointerStart) return;
 
-    const dx = event.clientX - pointerStart.x;
-    const dy = event.clientY - pointerStart.y;
-    const elapsed = Date.now() - pointerStart.time;
-
-    if (
-      Math.abs(dx) < 8 &&
-      Math.abs(dy) < 8 &&
-      elapsed < 500 &&
-      !isTransformDragging
-    ) {
+    if (!pointerMoved && !isTransformDragging) {
       selectAt(event);
     }
 
@@ -233,7 +270,6 @@ function setupCamera() {
     button.addEventListener("pointerdown", event => {
       event.preventDefault();
       pressedMoves.add(direction);
-      button.setPointerCapture(event.pointerId);
     });
 
     const release = () => pressedMoves.delete(direction);
@@ -248,10 +284,9 @@ function updateMovement(delta) {
   if (!camera || pressedMoves.size === 0) return;
 
   const forward = cameraDirection();
-  const right = new THREE.Vector3().crossVectors(
-    forward,
-    camera.up
-  ).normalize();
+  const right = new THREE.Vector3()
+    .crossVectors(forward, camera.up)
+    .normalize();
 
   const movement = new THREE.Vector3();
 
@@ -265,7 +300,7 @@ function updateMovement(delta) {
   if (movement.lengthSq() > 0) {
     camera.position.addScaledVector(
       movement.normalize(),
-      moveSpeed * delta
+      9 * delta
     );
 
     updateCamera();
@@ -296,42 +331,33 @@ function addPrimitive(type) {
       geometry = new THREE.BoxGeometry(1, 1, 1);
       name = "Cube";
       break;
-
     case "sphere":
       geometry = new THREE.SphereGeometry(0.6, 24, 16);
       name = "Sphere";
       break;
-
     case "cylinder":
       geometry = new THREE.CylinderGeometry(0.5, 0.5, 1.5, 24);
       name = "Cylinder";
       break;
-
     case "cone":
       geometry = new THREE.ConeGeometry(0.6, 1.4, 24);
       name = "Cone";
       break;
-
     case "plane":
       geometry = new THREE.PlaneGeometry(2, 2);
       name = "Plane";
       break;
-
     case "torus":
       geometry = new THREE.TorusGeometry(0.65, 0.2, 12, 32);
       name = "Torus";
       break;
-
     default:
       return;
   }
 
   const colors = [
-    "#9875ff",
-    "#4f8cff",
-    "#45c6ad",
-    "#e58bff",
-    "#ffad66"
+    "#9875ff", "#4f8cff", "#45c6ad",
+    "#e58bff", "#ffad66"
   ];
 
   const color = colors[modelRoot.children.length % colors.length];
@@ -345,11 +371,8 @@ function addPrimitive(type) {
   object.position.set(0, 0.8, 0);
 
   modelRoot.add(object);
-
   selectObject(object);
   refreshObjectList();
-
-  projectName.textContent = "Untitled Model";
 }
 
 function selectAt(event) {
@@ -364,7 +387,7 @@ function selectAt(event) {
 
   const hits = raycaster.intersectObjects(modelRoot.children, true);
 
-  if (hits.length === 0) {
+  if (!hits.length) {
     selectObject(null);
     return;
   }
@@ -383,10 +406,11 @@ function selectObject(object) {
 
   if (object) {
     transformControls.attach(object);
-    $("selectionTip").textContent = `Выбран: ${object.name}`;
+    $("selectionTip").textContent = "Выбран: " + object.name;
   } else {
     transformControls.detach();
-    $("selectionTip").textContent = "Выбери фигуру или добавь новую.";
+    $("selectionTip").textContent =
+      "Выбери фигуру или добавь новую.";
   }
 
   refreshObjectList();
@@ -412,13 +436,25 @@ function duplicateSelected() {
   }
 
   const clone = selectedObject.clone(true);
-  clone.name = `${selectedObject.name} Copy`;
+  clone.name = selectedObject.name + " Copy";
   clone.position.x += 1.2;
 
   modelRoot.add(clone);
-
   selectObject(clone);
-  refreshObjectList();
+}
+
+function disposeObject(object) {
+  object.traverse(child => {
+    if (child.geometry) child.geometry.dispose();
+
+    if (child.material) {
+      const materials = Array.isArray(child.material)
+        ? child.material
+        : [child.material];
+
+      materials.forEach(material => material.dispose());
+    }
+  });
 }
 
 function deleteSelected() {
@@ -428,19 +464,20 @@ function deleteSelected() {
   }
 
   transformControls.detach();
-
   modelRoot.remove(selectedObject);
   disposeObject(selectedObject);
 
   selectedObject = null;
-
   $("selectionTip").textContent = "Объект удалён.";
+
   refreshObjectList();
 }
 
 function refreshObjectList() {
   const container = $("objectItems");
   container.innerHTML = "";
+
+  if (!modelRoot) return;
 
   modelRoot.children.forEach(object => {
     const button = document.createElement("button");
@@ -500,24 +537,19 @@ function importModel(file, isMap = false) {
         object.name = file.name;
         modelRoot.add(object);
 
-        currentModel = object;
-
         mixer = null;
         animationActions = [];
 
-        if (gltf.animations.length > 0) {
+        if (gltf.animations.length) {
           mixer = new THREE.AnimationMixer(object);
 
-          animationActions = gltf.animations.map(clip => {
-            return mixer.clipAction(clip);
-          });
+          animationActions = gltf.animations.map(clip =>
+            mixer.clipAction(clip)
+          );
         }
 
         selectObject(object);
-        refreshObjectList();
-
         projectName.textContent = file.name;
-        alert("Модель импортирована!");
       },
       error => {
         console.error(error);
@@ -593,7 +625,6 @@ function createSampleMap() {
   mapObject = group;
 
   mapModal.classList.add("hidden");
-
   startWorkspace("animation");
 
   camera.position.set(0, 9, 24);
@@ -604,33 +635,18 @@ function createSampleMap() {
   projectName.textContent = "Sample Field";
 }
 
-function disposeObject(object) {
-  object.traverse(child => {
-    child.geometry?.dispose();
-
-    if (child.material) {
-      const materials = Array.isArray(child.material)
-        ? child.material
-        : [child.material];
-
-      materials.forEach(material => material.dispose());
-    }
-  });
-}
-
 function exportModel() {
-  if (!modelRoot || modelRoot.children.length === 0) {
-    alert("Сначала создай или импортируй модель.");
+  if (!modelRoot || !modelRoot.children.length) {
+    alert("Сначала создай модель.");
     return;
   }
 
   exporter.parse(
     modelRoot,
     result => {
-      const blob = new Blob(
-        [result],
-        { type: "model/gltf-binary" }
-      );
+      const blob = new Blob([result], {
+        type: "model/gltf-binary"
+      });
 
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -660,8 +676,8 @@ function togglePlayback() {
     return;
   }
 
-  if (!mixer || animationActions.length === 0) {
-    alert("У выбранной модели пока нет встроенной анимации. Редактор анимации костей добавим позже.");
+  if (!mixer || !animationActions.length) {
+    alert("У модели пока нет встроенной анимации. Редактор анимации добавим позже.");
     return;
   }
 
@@ -672,11 +688,27 @@ function togglePlayback() {
     if (animationPlaying) action.play();
   });
 
-  $("animateButton").textContent = animationPlaying ? "Pause" : "Play";
+  $("animateButton").textContent =
+    animationPlaying ? "Pause" : "Play";
+}
+
+function resizeRenderer() {
+  if (!renderer || !camera) return;
+
+  const width = viewport.clientWidth;
+  const height = viewport.clientHeight;
+
+  if (!width || !height) return;
+
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  renderer.setSize(width, height);
 }
 
 function animate() {
   requestAnimationFrame(animate);
+
+  if (!renderer || !scene || !camera) return;
 
   const delta = Math.min(clock.getDelta(), 0.05);
 
@@ -689,11 +721,11 @@ function animate() {
   renderer.render(scene, camera);
 }
 
-// Стартовые режимы
+// Кнопки главного экрана
 $("modelingStart").addEventListener("click", enterModeling);
 $("animationStart").addEventListener("click", enterAnimation);
 
-// Панель фигур
+// Добавление фигур
 $("addButton").addEventListener("click", () => {
   if (!renderer) enterModeling();
 
@@ -711,11 +743,11 @@ document.querySelectorAll("[data-shape]").forEach(button => {
   });
 });
 
+// Панель инструментов
 $("closeEditorButton").addEventListener("click", () => {
   editorPanel.classList.add("hidden");
 });
 
-// Режимы трансформации
 document.querySelectorAll("[data-transform]").forEach(button => {
   button.addEventListener("click", () => {
     setTransformMode(button.dataset.transform);
@@ -726,9 +758,9 @@ $("duplicateButton").addEventListener("click", duplicateSelected);
 $("deleteButton").addEventListener("click", deleteSelected);
 $("objectsButton").addEventListener("click", toggleObjectList);
 
-// Импорт
+// Импорт моделей
 $("modelsButton").addEventListener("click", () => {
-  if (!renderer) enterModeling();
+  initializeScene();
   $("modelInput").click();
 });
 
@@ -738,13 +770,7 @@ $("modelInput").addEventListener("change", event => {
   event.target.value = "";
 });
 
-$("mapInput").addEventListener("change", event => {
-  const file = event.target.files[0];
-  if (file) importModel(file, true);
-  event.target.value = "";
-});
-
-// Карта и анимация
+// Импорт карты
 $("mapButton").addEventListener("click", () => {
   initializeScene();
   mapModal.classList.remove("hidden");
@@ -756,32 +782,30 @@ $("importMapButton").addEventListener("click", () => {
   $("mapInput").click();
 });
 
+$("mapInput").addEventListener("change", event => {
+  const file = event.target.files[0];
+  if (file) importModel(file, true);
+  event.target.value = "";
+});
+
 $("cancelMapButton").addEventListener("click", () => {
   mapModal.classList.add("hidden");
 });
 
+// Анимация
 $("animateButton").addEventListener("click", togglePlayback);
 
-// Главная и экспорт
+// Главная
 $("homeButton").addEventListener("click", () => {
   pressedMoves.clear();
   startScreen.classList.remove("hidden");
   editorPanel.classList.add("hidden");
 });
 
+// Экспорт
 $("saveButton").addEventListener("click", exportModel);
 
 // Размер экрана
-window.addEventListener("resize", () => {
-  if (!renderer || !camera) return;
+window.addEventListener("resize", resizeRenderer);
 
-  camera.aspect = viewport.clientWidth / viewport.clientHeight;
-  camera.updateProjectionMatrix();
-
-  renderer.setSize(
-    viewport.clientWidth,
-    viewport.clientHeight
-  );
-});
-
-console.log("Kadrin 3D Modeling Editor loaded");
+console.log("Kadrin 3D Animation ready");
