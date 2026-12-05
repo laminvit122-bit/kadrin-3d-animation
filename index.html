@@ -4,116 +4,170 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#0c0d14">
+  <meta name="theme-color" content="#101016">
   <title>Kadrin 3D Animation</title>
   <link rel="stylesheet" href="style.css">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
 </head>
 <body>
   <div id="app">
+
     <header class="topbar">
-      <div class="logo">K<span>3D</span></div>
-      <div class="project-name" id="projectName">Untitled Project</div>
-      <button id="saveButton" class="top-button">Export</button>
+      <div class="brand">KADRIN<span>3D</span></div>
+      <div class="header-version">3D ANIMATION</div>
     </header>
 
-    <main class="workspace">
-      <section class="viewport" id="viewport">
-        <div class="start-screen" id="startScreen">
-          <div class="start-logo">K<span>3D</span></div>
-          <h1>Kadrin 3D Animation</h1>
-          <p>Choose your workspace</p>
+    <!-- Главная -->
+    <main id="homeScreen" class="home-screen">
+      <section class="welcome">
+        <div class="welcome-icon">K</div>
+        <h1>Создавай. Моделируй. Анимируй.</h1>
+        <p>Твоя собственная 3D-студия.</p>
 
-          <button id="modelingStart" class="start-button">
-            <span>◇</span>
-            <strong>Начать моделирование</strong>
-            <small>Создание собственных 3D-моделей</small>
-          </button>
+        <button id="newProjectButton" class="new-project-button">
+          <span>＋</span>
+          Новый проект
+        </button>
+      </section>
 
-          <button id="animationStart" class="start-button animation-start">
-            <span>▶</span>
-            <strong>Начать анимацию</strong>
-            <small>Анимация объектов на карте</small>
-          </button>
+      <section class="projects-section">
+        <div class="projects-heading">
+          <h2>Ваши проекты</h2>
+          <span id="projectCount">0 проектов</span>
         </div>
 
+        <div id="projectsList" class="projects-list">
+          <div class="empty-projects">
+            <div class="empty-icon">▱</div>
+            <p>Проекты ещё не созданы :(</p>
+            <small>Создай свой первый 3D-проект!</small>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Выбор типа проекта -->
+    <div id="projectModal" class="modal hidden">
+      <div class="modal-card">
+        <button id="closeProjectModal" class="modal-close">✕</button>
+        <div class="modal-tag">NEW PROJECT</div>
+        <h2>Новый проект</h2>
+        <p>Что ты хочешь создать?</p>
+
+        <input id="projectNameInput" placeholder="Название проекта" maxlength="35">
+
+        <button id="createModelingButton" class="mode-card">
+          <span class="mode-icon">◇</span>
+          <span>
+            <strong>Моделирование</strong>
+            <small>Создавай собственные 3D-модели</small>
+          </span>
+          <span class="mode-arrow">›</span>
+        </button>
+
+        <button id="createAnimationButton" class="mode-card animation-card">
+          <span class="mode-icon">▶</span>
+          <span>
+            <strong>Анимация</strong>
+            <small>Создавай сцены и анимации</small>
+          </span>
+          <span class="mode-arrow">›</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Редактор -->
+    <main id="editorScreen" class="editor-screen hidden">
+      <header class="editor-topbar">
+        <button id="backHomeButton" class="back-button">‹</button>
+        <div>
+          <strong id="editorProjectName">Новый проект</strong>
+          <small id="editorModeName">MODELING</small>
+        </div>
+        <button id="exportButton" class="export-button">Export</button>
+      </header>
+
+      <section id="viewport" class="viewport">
         <div class="scene-label" id="sceneLabel">MODELING</div>
 
         <div class="camera-controls" id="cameraControls">
-          <div class="move-pad">
-            <button data-move="forward">▲</button>
-            <div class="move-middle">
-              <button data-move="left">◀</button>
-              <button data-move="backward">▼</button>
-              <button data-move="right">▶</button>
-            </div>
+          <button data-move="forward">▲</button>
+          <div>
+            <button data-move="left">◀</button>
+            <button data-move="backward">▼</button>
+            <button data-move="right">▶</button>
           </div>
-          <div class="vertical-pad">
+          <div class="vertical-controls">
             <button data-move="up">+</button>
             <button data-move="down">−</button>
           </div>
         </div>
 
-        <div class="camera-hint" id="cameraHint">
-          Один палец — обзор · Два — приближение
+        <div class="camera-hint">Проведи пальцем для обзора</div>
+      </section>
+
+      <section id="editorPanel" class="editor-panel hidden">
+        <div class="panel-heading">
+          <strong>Добавить объект</strong>
+          <button id="closeEditorPanel">✕</button>
+        </div>
+
+        <div class="shape-grid">
+          <button data-shape="box"><span>□</span>Куб</button>
+          <button data-shape="sphere"><span>●</span>Сфера</button>
+          <button data-shape="cylinder"><span>▯</span>Цилиндр</button>
+          <button data-shape="cone"><span>△</span>Конус</button>
+          <button data-shape="plane"><span>▱</span>Плоскость</button>
+          <button data-shape="torus"><span>◉</span>Тор</button>
+        </div>
+
+        <div class="tool-row">
+          <button data-transform="translate">Move</button>
+          <button data-transform="rotate">Rotate</button>
+          <button data-transform="scale">Scale</button>
+        </div>
+
+        <div class="object-actions">
+          <button id="duplicateButton">Дублировать</button>
+          <button id="deleteButton">Удалить</button>
+          <button id="objectsButton">Объекты</button>
+        </div>
+
+        <div id="objectList" class="object-list hidden">
+          <div id="objectItems"></div>
         </div>
       </section>
+
+      <nav class="editor-bottom">
+        <button id="addButton">＋ Add</button>
+        <button id="importButton">Import</button>
+        <button id="mapButton">Map</button>
+        <button id="playButton">▶ Play</button>
+      </nav>
     </main>
 
-    <section class="editor-panel hidden" id="editorPanel">
-      <div class="panel-heading">
-        <strong>Инструменты моделирования</strong>
-        <button id="closeEditorButton">✕</button>
-      </div>
-
-      <div class="tool-row">
-        <button class="tool-button active" data-transform="translate">Move</button>
-        <button class="tool-button" data-transform="rotate">Rotate</button>
-        <button class="tool-button" data-transform="scale">Scale</button>
-      </div>
-
-      <div class="shape-grid">
-        <button data-shape="box"><span>□</span>Куб</button>
-        <button data-shape="sphere"><span>●</span>Сфера</button>
-        <button data-shape="cylinder"><span>▯</span>Цилиндр</button>
-        <button data-shape="cone"><span>△</span>Конус</button>
-        <button data-shape="plane"><span>▱</span>Плоскость</button>
-        <button data-shape="torus"><span>◉</span>Тор</button>
-      </div>
-
-      <div class="object-actions">
-        <button id="duplicateButton">Дублировать</button>
-        <button id="deleteButton">Удалить</button>
-        <button id="objectsButton">Объекты</button>
-      </div>
-
-      <div class="object-list hidden" id="objectList">
-        <div class="list-heading">Объекты сцены</div>
-        <div id="objectItems"></div>
-      </div>
-
-      <p class="panel-tip" id="selectionTip">Выбери фигуру или добавь новую.</p>
-    </section>
-
-    <nav class="bottom-bar">
-      <button id="addButton">＋ Add</button>
-      <button id="modelsButton">Import</button>
-      <button id="mapButton">Map</button>
-      <button id="animateButton">Play</button>
-      <button id="homeButton">Home</button>
-    </nav>
-
-    <div class="modal hidden" id="mapModal">
+    <!-- Выбор карты -->
+    <div id="mapModal" class="modal hidden">
       <div class="modal-card">
-        <h2>Для анимации нужна карта</h2>
-        <p>Выбери карту для своей анимационной сцены.</p>
-        <button id="sampleMapButton" class="modal-primary">Создать тестовое поле</button>
-        <button id="importMapButton" class="modal-secondary">Импортировать карту (.GLB)</button>
-        <button id="cancelMapButton" class="modal-cancel">Отмена</button>
+        <button id="closeMapModal" class="modal-close">✕</button>
+        <h2>Выбери карту</h2>
+        <p>Для анимационного проекта нужна сцена.</p>
+        <button id="sampleMapButton" class="new-project-button">Создать тестовое поле</button>
+        <button id="importMapButton" class="secondary-button">Импортировать GLB</button>
       </div>
     </div>
 
     <input type="file" id="modelInput" accept=".glb,.gltf" hidden>
     <input type="file" id="mapInput" accept=".glb,.gltf" hidden>
+
   </div>
 
   <script type="module" src="app.js"></script>
