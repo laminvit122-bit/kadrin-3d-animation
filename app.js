@@ -5,24 +5,30 @@ import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 
 const $ = id => document.getElementById(id);
-
 const STORAGE_KEY = "kadrin_projects_v1";
 
-let projects = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-let activeProject = null;
+let projects = [];
+try {
+  projects = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  if (!Array.isArray(projects)) projects = [];
+} catch {
+  projects = [];
+}
 
+let activeProject = null;
 let scene, camera, renderer, clock;
 let modelRoot, mapObject = null;
 let selectedObject = null;
-let transformControls;
+let transformControls = null;
 let mixer = null;
 let actions = [];
 let animationPlaying = false;
 let yaw = 0;
-let pitch = -0.2;
+let pitch = -0.25;
 let pointerStart = null;
 let pointerMoved = false;
 let draggingTransform = false;
+let animationFrameStarted = false;
 
 const pressedMoves = new Set();
 const raycaster = new THREE.Raycaster();
@@ -47,8 +53,7 @@ function renderProjects() {
         <div class="empty-icon">▱</div>
         <p>Проекты ещё не созданы :(</p>
         <small>Создай свой первый 3D-проект!</small>
-      </div>
-    `;
+      </div>`;
     return;
   }
 
@@ -69,7 +74,6 @@ function renderProjects() {
 
     card.append(preview, name, type);
     card.addEventListener("click", () => openProject(project.id));
-
     list.appendChild(card);
   });
 }
@@ -98,7 +102,6 @@ function createProject(type) {
   saveProjects();
   renderProjects();
   closeProjectModal();
-
   openProject(project.id);
 }
 
@@ -114,7 +117,6 @@ function openProject(id) {
   $("editorProjectName").textContent = project.name;
   $("editorModeName").textContent =
     project.type === "modeling" ? "MODELING" : "ANIMATION";
-
   $("sceneLabel").textContent =
     project.type === "modeling" ? "MODELING" : "ANIMATION";
 
@@ -123,12 +125,18 @@ function openProject(id) {
     project.type !== "modeling"
   );
 
-  if (project.type === "animation") {
-    $("mapModal").classList.remove("hidden");
-  }
-
   initializeScene();
   resizeRenderer();
+
+  if (project.type === "animation" && !mapObject) {
+    $("mapModal").classList.remove("hidden");
+  } else {
+    $("mapModal").classList.add("hidden");
+  }
+
+  if (project.type === "modeling" && modelRoot && !modelRoot.children.length) {
+    addPrimitive("box");
+  }
 }
 
 function returnHome() {
@@ -141,61 +149,74 @@ function returnHome() {
 }
 
 function initializeScene() {
-  if (renderer) {
-    if (activeProject?.type === "modeling") {
-      $("editorPanel").classList.remove("hidden");
-    }
-    return;
-  }
+  if (renderer) return;
 
   const viewport = $("viewport");
 
   try {
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x11121c);
+    scene.background = new THREE.Color(0x171725);
 
     camera = new THREE.PerspectiveCamera(
-      65,
-      viewport.clientWidth / Math.max(1, viewport.clientHeight),
+      60,
+      Math.max(1, viewport.clientWidth) /
+        Math.max(1, viewport.clientHeight),
       0.1,
       3000
     );
 
-    camera.position.set(0, 7, 18);
+    camera.position.set(0, 12, 24);
+    camera.lookAt(0, 0, 0);
 
     renderer = new THREE.WebGLRenderer({
       antialias: false,
+      alpha: false,
       powerPreference: "low-power"
     });
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    renderer.setSize(
+      Math.max(1, viewport.clientWidth),
+      Math.max(1, viewport.clientHeight)
+    );
+
+    renderer.domElement.style.position = "absolute";
+    renderer.domElement.style.left = "0";
+    renderer.domElement.style.top = "0";
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = "100%";
+    renderer.domElement.style.zIndex = "0";
 
     viewport.insertBefore(renderer.domElement, viewport.firstChild);
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x55556b, 2));
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x55556b, 2);
+    scene.add(hemi);
 
-    const light = new THREE.DirectionalLight(0xffffff, 2);
+    const light = new THREE.DirectionalLight(0xffffff, 1.5);
     light.position.set(20, 40, 20);
     scene.add(light);
 
-    scene.add(new THREE.GridHelper(
-      1000, 200, 0x8955ff, 0x38304f
-    ));
+    const grid = new THREE.GridHelper(1000, 200, 0x9870ff, 0x49415f);
+    grid.position.y = 0;
+    scene.add(grid);
 
-    scene.add(new THREE.AxesHelper(8));
+    const axes = new THREE.AxesHelper(8);
+    axes.position.y = 0.02;
+    scene.add(axes);
 
     modelRoot = new THREE.Group();
     modelRoot.name = "Kadrin Model";
     scene.add(modelRoot);
 
-    transformControls = new TransformControls(
-      camera,
-      renderer.domElement
-    );
-
+    transformControls = new TransformControls(camera, renderer.domElement);
     transformControls.setMode("translate");
-    scene.add(transformControls.getHelper());
+
+    // Поддержка разных вариантов API TransformControls.
+    if (typeof transformControls.getHelper === "function") {
+      scene.add(transformControls.getHelper());
+    } else {
+      scene.add(transformControls);
+    }
 
     transformControls.addEventListener("dragging-changed", event => {
       draggingTransform = event.value;
@@ -204,13 +225,15 @@ function initializeScene() {
     clock = new THREE.Clock();
 
     setupCamera();
-    animate();
+    updateCamera();
 
-    if (activeProject.type === "modeling") {
-      addPrimitive("box");
+    if (!animationFrameStarted) {
+      animationFrameStarted = true;
+      animate();
     }
+
   } catch (error) {
-    console.error(error);
+    console.error("Kadrin 3D error:", error);
     alert("Ошибка 3D-движка: " + error.message);
   }
 }
@@ -225,12 +248,7 @@ function setupCamera() {
       x: event.clientX,
       y: event.clientY
     };
-
     pointerMoved = false;
-
-    try {
-      canvas.setPointerCapture(event.pointerId);
-    } catch (_) {}
   });
 
   canvas.addEventListener("pointermove", event => {
@@ -246,13 +264,12 @@ function setupCamera() {
     yaw -= dx * 0.005;
     pitch = THREE.MathUtils.clamp(
       pitch - dy * 0.005,
-      -1.55,
-      1.55
+      -1.45,
+      1.45
     );
 
     pointerStart.x = event.clientX;
     pointerStart.y = event.clientY;
-
     updateCamera();
   });
 
@@ -272,10 +289,9 @@ function setupCamera() {
 
   canvas.addEventListener("wheel", event => {
     event.preventDefault();
-    camera.position.addScaledVector(
-      cameraDirection(),
-      -event.deltaY * 0.025
-    );
+
+    const direction = cameraDirection();
+    camera.position.addScaledVector(direction, -event.deltaY * 0.025);
     updateCamera();
   }, { passive: false });
 
@@ -304,6 +320,8 @@ function cameraDirection() {
 }
 
 function updateCamera() {
+  if (!camera) return;
+
   camera.lookAt(
     camera.position.clone().add(cameraDirection())
   );
@@ -327,10 +345,7 @@ function updateMovement(delta) {
   if (pressedMoves.has("down")) movement.y -= 1;
 
   if (movement.lengthSq()) {
-    camera.position.addScaledVector(
-      movement.normalize(),
-      9 * delta
-    );
+    camera.position.addScaledVector(movement.normalize(), 9 * delta);
     updateCamera();
   }
 }
@@ -424,10 +439,12 @@ function selectAt(event) {
 function selectObject(object) {
   selectedObject = object;
 
-  if (object) {
-    transformControls.attach(object);
-  } else {
-    transformControls.detach();
+  if (transformControls) {
+    if (object) {
+      transformControls.attach(object);
+    } else {
+      transformControls.detach();
+    }
   }
 
   refreshObjectList();
@@ -435,17 +452,16 @@ function selectObject(object) {
 
 function refreshObjectList() {
   const container = $("objectItems");
-  container.innerHTML = "";
+  if (!container) return;
 
+  container.innerHTML = "";
   if (!modelRoot) return;
 
   modelRoot.children.forEach(object => {
     const button = document.createElement("button");
     button.className = "object-item";
     button.textContent = object.name;
-
     button.addEventListener("click", () => selectObject(object));
-
     container.appendChild(button);
   });
 }
@@ -478,7 +494,7 @@ function duplicateSelected() {
 function deleteSelected() {
   if (!selectedObject) return alert("Выбери объект.");
 
-  transformControls.detach();
+  transformControls?.detach();
   modelRoot.remove(selectedObject);
   disposeObject(selectedObject);
   selectedObject = null;
@@ -500,7 +516,6 @@ function createSampleMap() {
     new THREE.PlaneGeometry(100, 100),
     material("#426b3b")
   );
-
   ground.rotation.x = -Math.PI / 2;
   group.add(ground);
 
@@ -508,7 +523,6 @@ function createSampleMap() {
     new THREE.PlaneGeometry(12, 100),
     material("#77736a")
   );
-
   road.rotation.x = -Math.PI / 2;
   road.position.y = 0.02;
   group.add(road);
@@ -520,7 +534,6 @@ function createSampleMap() {
       new THREE.CylinderGeometry(0.2, 0.3, 2, 7),
       material("#65452e")
     );
-
     trunk.position.y = 1;
     tree.add(trunk);
 
@@ -528,7 +541,6 @@ function createSampleMap() {
       new THREE.ConeGeometry(1.5, 3.5, 8),
       material("#285c39")
     );
-
     leaves.position.y = 3.2;
     tree.add(leaves);
 
@@ -546,9 +558,9 @@ function createSampleMap() {
 
   $("mapModal").classList.add("hidden");
 
-  camera.position.set(0, 9, 24);
+  camera.position.set(0, 18, 32);
   yaw = 0;
-  pitch = -0.2;
+  pitch = -0.48;
   updateCamera();
 }
 
@@ -571,6 +583,11 @@ function importFile(file, isMap = false) {
           mapObject = gltf.scene;
           scene.add(mapObject);
           $("mapModal").classList.add("hidden");
+
+          camera.position.set(0, 18, 32);
+          yaw = 0;
+          pitch = -0.48;
+          updateCamera();
         } else {
           const object = gltf.scene;
           object.name = file.name;
@@ -596,6 +613,7 @@ function importFile(file, isMap = false) {
     );
   };
 
+  reader.onerror = () => alert("Не удалось прочитать файл.");
   reader.readAsArrayBuffer(file);
 }
 
@@ -766,5 +784,4 @@ $("playButton").addEventListener("click", togglePlayback);
 window.addEventListener("resize", resizeRenderer);
 
 renderProjects();
-
 console.log("Kadrin successfully initialized");
