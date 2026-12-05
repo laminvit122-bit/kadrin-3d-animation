@@ -35,6 +35,8 @@ button {
   flex-direction: column;
 }
 
+/* HEADER */
+
 .topbar {
   height: 58px;
   flex-shrink: 0;
@@ -47,13 +49,43 @@ button {
 }
 
 .brand {
+  display: flex;
+  align-items: center;
   font-size: 20px;
   font-weight: 900;
   letter-spacing: 1px;
 }
 
-.brand span {
-  color: #a77aff;
+.brand-main {
+  color: #f5efff;
+  text-shadow:
+    0 1px 0 #b99aff,
+    0 2px 0 #8e65e8,
+    0 3px 0 #6845bd,
+    0 0 9px #a477ff,
+    0 0 19px #8c55ff,
+    0 0 32px #713bdf;
+  animation: kadrinLogoGlow 3.8s ease-in-out infinite;
+}
+
+.brand-mark {
+  margin-left: 5px;
+  color: #bd9aff;
+  text-shadow:
+    0 0 8px #a477ff,
+    0 0 18px #713bdf;
+}
+
+@keyframes kadrinLogoGlow {
+  0%, 100% {
+    filter: brightness(.9);
+    transform: translateY(0);
+  }
+
+  50% {
+    filter: brightness(1.25);
+    transform: translateY(-1px);
+  }
 }
 
 .header-version {
@@ -61,6 +93,8 @@ button {
   font-size: 9px;
   letter-spacing: 2px;
 }
+
+/* HOME */
 
 .home-screen {
   flex: 1;
@@ -79,7 +113,12 @@ button {
   padding: 25px 18px;
   text-align: center;
   background:
-    radial-gradient(ellipse at 50% 30%, #33245b 0%, #191725 48%, #101016 100%);
+    radial-gradient(
+      ellipse at 50% 30%,
+      #33245b 0%,
+      #191725 48%,
+      #101016 100%
+    );
 }
 
 .welcome-icon {
@@ -122,6 +161,8 @@ button {
   margin-right: 8px;
   font-size: 20px;
 }
+
+/* PROJECT LIST */
 
 .projects-section {
   flex: 1;
@@ -215,6 +256,8 @@ button {
   font-size: 10px;
 }
 
+/* EDITOR */
+
 .editor-screen {
   flex: 1;
   min-height: 0;
@@ -240,7 +283,7 @@ button {
   font-size: 25px;
 }
 
-.editor-topbar div {
+.editor-title {
   flex: 1;
   min-width: 0;
 }
@@ -267,6 +310,8 @@ button {
   background: #7651d5;
   font-size: 11px;
 }
+
+/* 3D VIEWPORT */
 
 .viewport {
   flex: 1;
@@ -298,6 +343,8 @@ button {
   letter-spacing: 1px;
   pointer-events: none;
 }
+
+/* CAMERA CONTROLS */
 
 .camera-controls {
   position: absolute;
@@ -343,22 +390,7 @@ button {
   pointer-events: none;
 }
 
-.editor-bottom {
-  height: 55px;
-  flex-shrink: 0;
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  background: #17171f;
-  border-top: 1px solid #302d3b;
-}
-
-.editor-bottom button {
-  padding: 12px 10px;
-  background: transparent;
-  color: #bcb8cb;
-  font-size: 11px;
-}
+/* ADD PANEL */
 
 .editor-panel {
   flex-shrink: 0;
@@ -441,6 +473,27 @@ button {
   font-size: 11px;
 }
 
+/* BOTTOM NAVIGATION */
+
+.editor-bottom {
+  height: 55px;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  background: #17171f;
+  border-top: 1px solid #302d3b;
+}
+
+.editor-bottom button {
+  padding: 12px 10px;
+  background: transparent;
+  color: #bcb8cb;
+  font-size: 11px;
+}
+
+/* MODALS */
+
 .modal {
   position: fixed;
   z-index: 20;
@@ -450,6 +503,7 @@ button {
   align-items: center;
   padding: 20px;
   background: #05050bdc;
+  backdrop-filter: blur(7px);
 }
 
 .modal-card {
@@ -460,6 +514,9 @@ button {
   border: 1px solid #514071;
   border-radius: 16px;
   background: #1a1925;
+  box-shadow:
+    0 15px 50px #0008,
+    0 0 30px #8555df22;
 }
 
 .modal-close {
@@ -503,7 +560,10 @@ button {
 
 #projectNameInput:focus {
   border-color: #9875ff;
+  box-shadow: 0 0 12px #9875ff22;
 }
+
+/* PROJECT TYPE CARDS */
 
 .mode-card {
   width: 100%;
@@ -517,6 +577,11 @@ button {
   border-radius: 11px;
   background: #252235;
   text-align: left;
+  transition:
+    transform .2s ease,
+    border-color .2s ease,
+    box-shadow .2s ease,
+    background .2s ease;
 }
 
 .animation-card {
@@ -527,6 +592,7 @@ button {
 .mode-icon {
   width: 39px;
   height: 39px;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   border-radius: 10px;
@@ -540,8 +606,9 @@ button {
   color: #91bfff;
 }
 
-.mode-card > span:nth-child(2) {
+.mode-description {
   flex: 1;
+  min-width: 0;
 }
 
 .mode-card strong,
@@ -564,6 +631,23 @@ button {
   font-size: 23px;
 }
 
+.mode-card:active {
+  transform: scale(.975);
+  border-color: #b58cff;
+  box-shadow:
+    0 0 0 1px #9b70ff,
+    0 0 25px #8959ed66;
+}
+
+.mode-card.selected {
+  transform: scale(.98);
+  border-color: #bd9aff;
+  background: #382952;
+  box-shadow:
+    0 0 0 1px #9b70ff,
+    0 0 25px #8959ed88;
+}
+
 .secondary-button {
   width: 100%;
   margin-top: 10px;
@@ -573,6 +657,121 @@ button {
   background: #29263c;
   font-size: 12px;
 }
+
+/* PROJECT MODAL ANIMATIONS */
+
+#projectModal:not(.hidden) {
+  animation: modalBackdropIn .32s ease both;
+}
+
+#projectModal .modal-card {
+  opacity: 0;
+  transform: translateY(22px) scale(.91);
+}
+
+#projectModal:not(.hidden) .modal-card {
+  animation: projectCardIn .48s cubic-bezier(.2,.85,.25,1.18) .04s both;
+}
+
+#projectModal:not(.hidden) .modal-tag,
+#projectModal:not(.hidden) h2,
+#projectModal:not(.hidden) p,
+#projectModal:not(.hidden) #projectNameInput,
+#projectModal:not(.hidden) .mode-card {
+  animation: modalItemIn .38s ease both;
+}
+
+#projectModal:not(.hidden) .modal-tag {
+  animation-delay: .12s;
+}
+
+#projectModal:not(.hidden) h2 {
+  animation-delay: .17s;
+}
+
+#projectModal:not(.hidden) p {
+  animation-delay: .21s;
+}
+
+#projectModal:not(.hidden) #projectNameInput {
+  animation-delay: .25s;
+}
+
+#projectModal:not(.hidden) #createModelingButton {
+  animation-delay: .29s;
+}
+
+#projectModal:not(.hidden) #createAnimationButton {
+  animation-delay: .36s;
+}
+
+#projectModal.is-closing .modal-card {
+  animation: projectCardOut .23s ease both;
+}
+
+#projectModal.is-closing {
+  animation: modalBackdropOut .23s ease both;
+}
+
+@keyframes modalBackdropIn {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0);
+  }
+
+  to {
+    opacity: 1;
+    backdrop-filter: blur(7px);
+  }
+}
+
+@keyframes modalBackdropOut {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes projectCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(.91);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes projectCardOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(12px) scale(.95);
+  }
+}
+
+@keyframes modalItemIn {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* SMALL SCREENS */
 
 @media (max-height: 650px) {
   .welcome {
@@ -587,5 +786,14 @@ button {
 
   .editor-panel {
     max-height: 40dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
   }
 }
