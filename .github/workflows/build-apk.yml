@@ -1,0 +1,72 @@
+
+name: Build Kadrin 3D Animation APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare web application
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+          cp style.css www/style.css
+          cp app.js www/app.js
+
+      - name: Install Capacitor
+        run: |
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/android@7
+          npm install --save-dev @capacitor/cli@7
+
+      - name: Configure Capacitor
+        run: |
+          cat > capacitor.config.json << 'EOF'
+          {
+            "appId": "com.kadrin.animation",
+            "appName": "Kadrin 3D Animation",
+            "webDir": "www"
+          }
+          EOF
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Sync Android project
+        run: npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kadrin-3D-Animation-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
