@@ -70,9 +70,10 @@ function renderProjects() {
     return;
   }
 
-  projects.forEach(project => {
+  projects.forEach((project, index) => {
     const card = document.createElement("button");
     card.className = "project-card";
+    card.style.animationDelay = `${Math.min(index * 0.06, 0.4)}s`;
 
     const preview = document.createElement("div");
     preview.className = "project-preview";
@@ -91,18 +92,26 @@ function renderProjects() {
   });
 }
 
-/* Создание проекта с анимацией */
+/* Анимация окон */
 
-function openProjectModal() {
-  $("projectNameInput").value = "";
-  const modal = $("projectModal");
-  modal.classList.remove("hidden");
-  modal.classList.remove("is-closing");
+function showModal(id) {
+  const modal = $(id);
+  if (!modal) return;
+
+  modal.classList.remove("hidden", "is-closing");
+  modal.classList.remove("is-opening");
+
+  void modal.offsetWidth;
+
   modal.classList.add("is-opening");
 }
 
-function closeProjectModal(callback) {
-  const modal = $("projectModal");
+function hideModal(id, callback) {
+  const modal = $(id);
+  if (!modal) {
+    if (callback) callback();
+    return;
+  }
 
   modal.classList.remove("is-opening");
   modal.classList.add("is-closing");
@@ -113,6 +122,17 @@ function closeProjectModal(callback) {
 
     if (callback) callback();
   }, 240);
+}
+
+/* Создание проекта */
+
+function openProjectModal() {
+  $("projectNameInput").value = "";
+  showModal("projectModal");
+}
+
+function closeProjectModal(callback) {
+  hideModal("projectModal", callback);
 }
 
 function chooseProject(type) {
@@ -164,8 +184,8 @@ function openProject(id) {
   $("sceneLabel").textContent =
     project.type === "modeling" ? "MODELING" : "ANIMATION";
 
-  // Панель Add всегда закрыта при входе в проект.
   $("editorPanel").classList.add("hidden");
+  $("objectList").classList.add("hidden");
 
   initializeScene();
 
@@ -175,7 +195,7 @@ function openProject(id) {
   });
 
   if (project.type === "animation" && !mapObject) {
-    $("mapModal").classList.remove("hidden");
+    showModal("mapModal");
   } else {
     $("mapModal").classList.add("hidden");
   }
@@ -286,7 +306,6 @@ function initializeScene() {
       animationFrameStarted = true;
       animate();
     }
-
   } catch (error) {
     console.error("Kadrin 3D error:", error);
     alert("Ошибка 3D-движка: " + error.message);
@@ -321,12 +340,13 @@ function createSelectionToolbar() {
       background:#302c40;
       color:#ded8ee;
       font-size:10px;
+      transition:all .2s ease;
     }
 
     #kadrinSelectionToolbar button.active {
       background:#7952d5;
       color:white;
-      box-shadow:0 0 12px #8959ed66;
+      box-shadow:0 0 12px #8959ed88;
     }
 
     #kadrinSelectionToolbar button.fixation-active {
@@ -350,6 +370,7 @@ function createSelectionToolbar() {
       text-align:center;
     }
   `;
+
   document.head.appendChild(style);
 
   toolbar = document.createElement("div");
@@ -410,7 +431,7 @@ function updateFixationButton() {
   button.textContent = orbitEnabled ? "◎ Закреплено" : "◎ Фиксация";
 }
 
-/* Фиксация камеры вокруг выбранного объекта */
+/* Фиксация камеры */
 
 function toggleFixation() {
   if (!selectedObject) return;
@@ -450,7 +471,7 @@ function updateOrbitTarget() {
   updateCamera();
 }
 
-/* Обводка выбранного объекта с пульсацией */
+/* Выделение объекта и пульсирующая обводка */
 
 function clearSelectionOutline() {
   if (!selectionOutline) return;
@@ -477,16 +498,15 @@ function buildSelectionOutline(object) {
   object.traverse(child => {
     if (!child.isMesh || !child.geometry) return;
 
-    const edges = new THREE.EdgesGeometry(child.geometry, 20);
+    const edges = new THREE.EdgesGeometry(child.geometry, 12);
 
-    // Внешняя мягкая линия.
     const glow = new THREE.LineSegments(
       edges,
       new THREE.LineBasicMaterial({
-        color: 0x843cff,
+        color: 0x873cff,
         depthTest: false,
         transparent: true,
-        opacity: 0.32
+        opacity: 0.8
       })
     );
 
@@ -495,11 +515,10 @@ function buildSelectionOutline(object) {
     glow.renderOrder = 998;
     glow.userData.outlineLayer = "glow";
 
-    // Основная яркая линия.
     const line = new THREE.LineSegments(
-      edges,
+      edges.clone(),
       new THREE.LineBasicMaterial({
-        color: 0xd8baff,
+        color: 0xe2caff,
         depthTest: false,
         transparent: true,
         opacity: 1
@@ -516,6 +535,7 @@ function buildSelectionOutline(object) {
 
   scene.add(selectionOutline);
   updateSelectionOutline();
+  animateSelectionOutline();
 }
 
 function updateSelectionOutline() {
@@ -537,24 +557,34 @@ function updateSelectionOutline() {
 }
 
 function animateSelectionOutline() {
-  if (!selectionOutline) return;
+  if (!selectionOutline || !clock) return;
 
   const time = clock.elapsedTime;
-  const cycle = (Math.sin(time * 1.7) + 1) / 2;
-
-  // Медленное свечение, короткая пауза и повтор.
-  const pulse = 0.45 + cycle * 0.55;
+  const wave = (Math.sin(time * 2.1) + 1) / 2;
+  const pulse = Math.pow(wave, 1.5);
 
   selectionOutline.children.forEach(line => {
+    if (!line.material) return;
+
     if (line.userData.outlineLayer === "main") {
-      line.material.opacity = 0.62 + pulse * 0.38;
+      line.material.opacity = 0.55 + pulse * 0.45;
+      line.material.color.setRGB(
+        0.65 + pulse * 0.35,
+        0.40 + pulse * 0.50,
+        1
+      );
     } else {
-      line.material.opacity = 0.12 + pulse * 0.48;
+      line.material.opacity = 0.18 + pulse * 0.72;
+      line.material.color.setRGB(
+        0.35 + pulse * 0.35,
+        0.08 + pulse * 0.35,
+        1
+      );
     }
   });
 }
 
-/* Камера: свободный режим и вращение вокруг объекта */
+/* Камера */
 
 function setupCamera() {
   const canvas = renderer.domElement;
@@ -1002,7 +1032,7 @@ function createSampleMap() {
   mapObject = group;
   scene.add(mapObject);
 
-  $("mapModal").classList.add("hidden");
+  hideModal("mapModal");
 
   orbitEnabled = false;
   updateFixationButton();
@@ -1031,7 +1061,7 @@ function importFile(file, isMap = false) {
 
           mapObject = gltf.scene;
           scene.add(mapObject);
-          $("mapModal").classList.add("hidden");
+          hideModal("mapModal");
 
           orbitEnabled = false;
           updateFixationButton();
@@ -1106,7 +1136,7 @@ function togglePlayback() {
   if (activeProject?.type !== "animation") return;
 
   if (!mapObject) {
-    $("mapModal").classList.remove("hidden");
+    showModal("mapModal");
     return;
   }
 
@@ -1230,11 +1260,11 @@ $("modelInput").addEventListener("change", event => {
 });
 
 $("mapButton").addEventListener("click", () => {
-  $("mapModal").classList.remove("hidden");
+  showModal("mapModal");
 });
 
 $("closeMapModal").addEventListener("click", () => {
-  $("mapModal").classList.add("hidden");
+  hideModal("mapModal");
 });
 
 $("sampleMapButton").addEventListener("click", createSampleMap);
