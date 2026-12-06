@@ -590,6 +590,85 @@ button:active {
   }
 }
 
+/* TEXTURE BUTTON ANIMATION */
+
+#kadrinTextureButton {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #9870e8;
+  background: linear-gradient(120deg, #7650c8, #50358f);
+  box-shadow: 0 3px 13px #8959ed33;
+  transition:
+    transform .2s cubic-bezier(.2,.8,.2,1),
+    background .2s ease,
+    border-color .2s ease,
+    box-shadow .2s ease,
+    filter .2s ease;
+}
+
+#kadrinTextureButton svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform .25s ease;
+}
+
+#kadrinTextureButton:active {
+  transform: scale(.93);
+  filter: brightness(1.35);
+  border-color: #e0caff;
+  background: linear-gradient(120deg, #9b72ed, #704cc0);
+  box-shadow:
+    0 0 0 2px #b99aff55,
+    0 0 13px #a477ff,
+    0 0 25px #8959edaa;
+}
+
+#kadrinTextureButton:active svg {
+  transform: rotate(-12deg) scale(1.12);
+}
+
+#kadrinTextureButton:focus-visible {
+  outline: 2px solid #c7aaff;
+  outline-offset: 3px;
+  box-shadow: 0 0 18px #a477ff99;
+}
+
+#kadrinTextureButton:hover {
+  filter: brightness(1.18);
+  border-color: #c5aaff;
+  box-shadow: 0 0 15px #8959ed88;
+}
+
+#kadrinTextureButton:active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #ffffff22;
+  animation: textureFlash .28s ease-out;
+  pointer-events: none;
+}
+
+@keyframes textureFlash {
+  from {
+    opacity: .9;
+    transform: scale(.7);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
 /* BOTTOM NAVIGATION */
 
 .editor-bottom {
