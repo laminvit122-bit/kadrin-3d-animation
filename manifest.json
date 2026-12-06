@@ -1,0 +1,26 @@
+
+{
+  "name": "Kadrin 3D Animation",
+  "short_name": "Kadrin",
+  "description": "Mobile 3D Animation Editor",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#090914",
+  "theme_color": "#7650d8",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
