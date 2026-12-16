@@ -38,6 +38,7 @@ jobs:
           npm install three@0.160.0 vite@5
           npm install @capacitor/core@7 @capacitor/android@7
           npm install --save-dev @capacitor/cli@7
+          npm install --save-dev @capacitor/assets
 
       - name: Configure Capacitor
         run: |
@@ -55,6 +56,9 @@ jobs:
 
       - name: Generate Android project
         run: npx cap add android
+
+      - name: Generate application icons
+        run: npx capacitor-assets generate --android
 
       - name: Sync Android project
         run: npx cap sync android
