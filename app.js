@@ -227,13 +227,13 @@ function initializeScene() {
       Math.max(1, viewport.clientWidth) /
         Math.max(1, viewport.clientHeight),
       0.1,
-      3000
+      1000
     );
 
     camera.position.set(0, 12, 24);
 
     renderer = new THREE.WebGLRenderer({
-      antialias: false,
+      antialias: true,
       alpha: false,
       powerPreference: "low-power"
     });
@@ -260,7 +260,21 @@ function initializeScene() {
     light.position.set(20, 40, 20);
     scene.add(light);
 
-    const grid = new THREE.GridHelper(1000, 200, 0x9870ff, 0x49415f);
+    // Исправленная сетка: меньше линий и меньше графических артефактов.
+    const grid = new THREE.GridHelper(
+      200,
+      100,
+      0x9870ff,
+      0x49415f
+    );
+
+    grid.material.forEach(material => {
+      material.transparent = true;
+      material.opacity = 0.65;
+      material.depthWrite = false;
+    });
+
+    grid.renderOrder = -1;
     scene.add(grid);
 
     modelRoot = new THREE.Group();
@@ -332,6 +346,8 @@ function createSelectionToolbar() {
       justify-content:center; gap:5px; border-radius:11px;
       border:1px solid #39334c; background:#292638;
       color:#dcd5ef; font-size:10px; padding:7px 3px;
+      transition:transform .18s ease, background .18s ease,
+        box-shadow .18s ease, border-color .18s ease;
     }
     #kadrinSelectionToolbar .tool-icon svg {
       width:23px; height:23px; fill:none; stroke:currentColor;
@@ -379,7 +395,9 @@ function createSelectionToolbar() {
       width:100%; padding:10px; border-radius:8px;
       border:1px solid #514071; background:#242132; color:white;
     }
-    #kadrinSelectionToolbar .tool-icon:active { transform:scale(.94); }
+    #kadrinSelectionToolbar .tool-icon:active {
+      transform:scale(.94);
+    }
     #addButton.kadrin-add-hidden { display:none !important; }
     @media (prefers-reduced-motion: reduce) {
       #kadrinSelectionToolbar *, #kadrinSelectionToolbar *::before {
